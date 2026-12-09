@@ -137,8 +137,9 @@ def update_other_from_self(home, target, session, target_field_name, home_field_
 
 
 def update_similar_between_LinkDB_and_UploadDB(session):
-    linksimilar = ["uuid", "case_id", "timestamp", "itar", "users_with_access"]
-    uploadsimilar = ["link_uuid", "case_id", "timestamp", "itar_status", "users_with_access"]
+    # itar is not synced: each upload's itar_status is the customer's own declaration and decides where the file is stored
+    linksimilar = ["uuid", "case_id", "timestamp", "users_with_access"]
+    uploadsimilar = ["link_uuid", "case_id", "timestamp", "users_with_access"]
 
     uploads = session.scalars(select(UploadRecord)).all()
     for upload in uploads:

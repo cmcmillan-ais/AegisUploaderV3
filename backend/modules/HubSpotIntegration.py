@@ -81,17 +81,6 @@ def get_caseCloseDate(ais_id: str) -> str | None:
     return quikSrch(ais_id, "closedate")
 
 
-def get_caseITARstatus(ais_id: str) -> bool | None:
-    value = quikSrch(ais_id, "itar")
-    match value:
-        case "true":
-            return True
-        case "false":
-            return False
-        case _:
-            return None
-
-
 def get_caseCompany(ais_id: str) -> str | None:
     return quikSrch(ais_id, "company_name")
 
@@ -195,7 +184,6 @@ def advancedSearchThroughHubSpot(searchTerm: str, searchTermHS_name: str):
             "closedate",
             "hs_pipeline_stage",
             "hs_pipeline",
-            "itar",
         ],
     )
 

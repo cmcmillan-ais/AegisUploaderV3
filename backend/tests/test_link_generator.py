@@ -27,7 +27,6 @@ app.dependency_overrides[requireRoles] = lambda *roles, strict=False: override_g
 def test_generate_links_returns_link_and_uuid(monkeypatch):
     link_request = LinkRequest(case_id="AIS-1234", storage_region="US")
     monkeypatch.setattr("modules.LinkGenerator.caseIDExists", lambda case_id: True)
-    monkeypatch.setattr("modules.LinkGenerator.get_caseITARstatus", lambda case_id: False)
     monkeypatch.setattr("modules.LinkGenerator.get_caseCompany", lambda case_id: "Test Company")
     monkeypatch.setattr("modules.LinkGenerator.get_caseStatus", lambda case_id: "Open")
 
@@ -44,7 +43,6 @@ def test_create_link_endpoint_returns_generated_link(monkeypatch):
     monkeypatch.setattr("modules.LinkGenerator.caseIDExists", lambda case_id: True)
     monkeypatch.setattr("modules.LinkGenerator.get_caseCompany", lambda case_id: "Test Company")
     monkeypatch.setattr("modules.LinkGenerator.get_caseStatus", lambda case_id: "Open")
-    monkeypatch.setattr("modules.LinkGenerator.get_caseITARstatus", lambda case_id: False)
 
     response = client.post("/links/create/", json=payload)
 
@@ -55,7 +53,6 @@ def test_create_link_endpoint_returns_generated_link(monkeypatch):
 def test_store_link_persists_data(monkeypatch):
     link_request = LinkRequest(case_id="AIS-4567", storage_region="US")
     monkeypatch.setattr("modules.LinkGenerator.caseIDExists", lambda case_id: True)
-    monkeypatch.setattr("modules.LinkGenerator.get_caseITARstatus", lambda case_id: False)
 
     result = generate_links(link_request, current_user)
 
@@ -81,7 +78,6 @@ def test_get_all_links_returns_links_for_user(monkeypatch):
     # Create a link for the test user
     link_request = LinkRequest(case_id="AIS-7890", storage_region="US")
     monkeypatch.setattr("modules.LinkGenerator.caseIDExists", lambda case_id: True)
-    monkeypatch.setattr("modules.LinkGenerator.get_caseITARstatus", lambda case_id: False)
 
     generate_links(link_request, current_user)
 
@@ -143,7 +139,6 @@ def test_get_all_links_returns_links_for_user(monkeypatch):
 
 def test_get_files_for_link(monkeypatch):
     monkeypatch.setattr("modules.LinkGenerator.caseIDExists", lambda case_id: True)
-    monkeypatch.setattr("modules.LinkGenerator.get_caseITARstatus", lambda case_id: False)
 
     link_request = LinkRequest(case_id="AIS-1234", storage_region="US")
     result = generate_links(link_request, current_user)
@@ -183,7 +178,6 @@ def test_get_files_for_link(monkeypatch):
 
 def test_updating_link_update_other_from_self(monkeypatch):
     monkeypatch.setattr("modules.LinkGenerator.caseIDExists", lambda case_id: True)
-    monkeypatch.setattr("modules.LinkGenerator.get_caseITARstatus", lambda case_id: False)
 
     with Session() as session:
         link = LinkRecord(
@@ -235,7 +229,6 @@ def test_updating_link_update_other_from_self(monkeypatch):
 
 def test_updating_link_update_similar_between_LinkDB_and_UploadDB(monkeypatch):
     monkeypatch.setattr("modules.LinkGenerator.caseIDExists", lambda case_id: True)
-    monkeypatch.setattr("modules.LinkGenerator.get_caseITARstatus", lambda case_id: False)
 
     with Session() as session:
         link = LinkRecord(
@@ -277,7 +270,7 @@ def test_updating_link_update_similar_between_LinkDB_and_UploadDB(monkeypatch):
         update_similar_between_LinkDB_and_UploadDB(session)
         session.expire_all()
 
-        assert upload.itar_status == link.itar
+        assert upload.itar_status is False  # customer's per-upload ITAR choice is not overwritten by the link
         assert upload.timestamp == link.timestamp
         assert upload.link_uuid == link.uuid
         assert upload.users_with_access == link.users_with_access

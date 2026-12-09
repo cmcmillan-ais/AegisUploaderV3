@@ -11,7 +11,7 @@ from sqlalchemy import select
 import AppConstants
 from modules import Session
 from modules.auth import User
-from modules.HubSpotIntegration import caseIDExists, get_caseCompany, get_caseITARstatus, get_caseStatus
+from modules.HubSpotIntegration import caseIDExists, get_caseCompany, get_caseStatus
 from modules.models import LinkRecord, UploadRecord, update_similar_between_LinkDB_and_UploadDB
 from Utils import IsCaseID
 
@@ -64,7 +64,7 @@ def store_link(link_request: LinkRequest, uuid_str: str, current_user: User):
             uuid=uuid_str,
             link=url + uuid_str,
             case_id=link_request.case_id,
-            itar=get_caseITARstatus(link_request.case_id),
+            itar=False,  # Set to True once the customer uploads a file they declare as ITAR
             creator=current_user.username,
             timestamp=datetime.now(UTC),
             expiration_date=datetime.now(UTC) + AppConstants.LINK_EXPIRATION_TIME,  # Always expires after the default expiration time

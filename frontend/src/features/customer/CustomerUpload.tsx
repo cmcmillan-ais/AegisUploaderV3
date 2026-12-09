@@ -19,6 +19,7 @@ import {
   type StoredUploadSession,
   type UploadSession,
 } from "./indexedDb";
+import "../../components/CreateLinkForm.css"; // shared modal styles
 import "./CustomerUpload.css";
 
 const MAX_CHUNK_RETRIES = 3;
@@ -531,7 +532,7 @@ async function completeUploadSession(session: UploadSession): Promise<void> {
 async function createUploadSession(
   uuid: string,
   file: File,
-  
+  itar: boolean,
 ): Promise<UploadSession> {
   // Must match backend because backend requires hash before returning config
   const expectedChunkSize = 4 * 1024 * 1024;
@@ -544,7 +545,7 @@ async function createUploadSession(
       "X-File-Hash": fileHash,
       "X-File-Name": file.name,
       "X-File-Size": file.size.toString(),
-     
+      "X-ITAR": String(itar),
     },
   });
 
@@ -642,6 +643,9 @@ export function CustomerUpload() {
 
   const [resuming, setResuming] = useState(false);
 
+  // null until the customer answers the ITAR prompt; uploads stay blocked until then
+  const [itar, setItar] = useState<boolean | null>(null);
+
   const uploadedFiles = useMemo(
     () => selectedFiles.filter(({ id }) => uploadStatus[id]?.status === "done"),
     [selectedFiles, uploadStatus],
@@ -734,9 +738,14 @@ export function CustomerUpload() {
           const isNewSession = !session;
 
           if (!session) {
+            if (itar === null) {
+              throw new Error("Select whether this data is ITAR-controlled before uploading.");
+            }
+
             session = await createUploadSession(
               uuid,
               selectedFile.file,
+              itar,
             );
 
             attachUploadSession(selectedFile.id, session);
@@ -834,7 +843,7 @@ export function CustomerUpload() {
         }
       }
     },
-    [attachUploadSession, uuid],
+    [attachUploadSession, itar, uuid],
   );
 
   useEffect(() => {
@@ -1021,7 +1030,7 @@ export function CustomerUpload() {
   }
 
   async function uploadFiles(): Promise<void> {
-    if (isBusy) {
+    if (isBusy || itar === null) {
       return;
     }
 
@@ -1059,6 +1068,21 @@ export function CustomerUpload() {
           This link is temporary and will stop working after the assigned
           expiration time. Please upload your files before the link expires.
         </p>
+
+        {itar !== null && (
+          <p className="upload-note" role="status">
+            Data classification:{" "}
+            <strong>{itar ? "ITAR-controlled" : "Not ITAR-controlled"}</strong>{" "}
+            <button
+              className="delete-button"
+              type="button"
+              disabled={isBusy}
+              onClick={() => setItar(null)}
+            >
+              Change
+            </button>
+          </p>
+        )}
 
         <div
           className={dragActive ? "upload-box drag-active" : "upload-box"}
@@ -1160,6 +1184,46 @@ export function CustomerUpload() {
           )}
         </div>
       </div>
+
+      {itar === null && (
+        <div className="create-link-modal-overlay">
+          <div
+            className="create-link-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="itar-prompt-heading"
+            aria-describedby="itar-prompt-description"
+          >
+            <h2 id="itar-prompt-heading">Is this data ITAR-controlled?</h2>
+
+            <p id="itar-prompt-description">
+              Data subject to the International Traffic in Arms Regulations
+              (ITAR) is stored separately in a U.S. government cloud region.
+              Your selection applies to every file you upload in this session.
+              If you are unsure, select Yes.
+            </p>
+
+            <div className="itar-prompt-actions">
+              <button
+                className="create-link-modal-submit"
+                type="button"
+                autoFocus
+                onClick={() => setItar(true)}
+              >
+                Yes, ITAR-controlled
+              </button>
+
+              <button
+                className="create-link-modal-submit"
+                type="button"
+                onClick={() => setItar(false)}
+              >
+                No, not ITAR
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -157,6 +157,7 @@ async def start_upload(
     filename: Annotated[str | None, Header(alias="X-File-Name")] = None,
     file_hash: Annotated[str | None, Header(alias="X-File-Hash")] = None,
     file_size: Annotated[int | None, Header(alias="X-File-Size")] = None,
+    itar: Annotated[bool | None, Header(alias="X-ITAR")] = None,
 ):
     # Check for required headers and validate inputs
     if not IsUUID(link_uuid):
@@ -174,6 +175,9 @@ async def start_upload(
     if file_size > MAX_FILE_SIZE:
         raise HTTPException(status_code=400, detail="File size exceeds the maximum allowed size")
 
+    if itar is None:  # Customer must explicitly declare ITAR status; never guess a storage region
+        raise HTTPException(status_code=400, detail="X-ITAR header required")
+
     try:  # Find if link exists
         link_entry = find_link_entry(link_uuid, db)
     except Exception:
@@ -190,7 +194,9 @@ async def start_upload(
         link_entry.expired = True  # mark the link entry as expired if the expiration date has passed in case the cleanup job hasnt run yet
         raise HTTPException(status_code=410, detail="This link has expired and is no longer available for uploads")
 
-    itar_status = bool(link_entry.itar) if link_entry else False  # Grab ITAR status from the link entry (Link entry pulled it from HubSpot)
+    itar_status = itar  # Declared by the customer per upload
+    if itar_status:
+        link_entry.itar = True  # Flags the link as holding ITAR data for staff views; committed with the upload session
 
     logger.info(f"ITAR status for link {link_entry.uuid}: {itar_status}")
 

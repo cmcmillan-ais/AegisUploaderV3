@@ -141,20 +141,6 @@ def test_get_caseStatus_returns_none_when_ticket_missing(monkeypatch):
     assert hs.search_pipeline("AIS-0000", 1) is None
 
 
-def test_get_caseITARstatus_returns_itar_value(monkeypatch):
-    ticket = DummyTicket(properties={"itar": "true"})
-    monkeypatch.setattr(hs, "get_ticket", lambda value: ticket)
-
-    assert hs.get_caseITARstatus("AIS-0000") == True
-
-
-def test_get_caseITARstatus_returns_none_when_property_missing(monkeypatch):
-    ticket = DummyTicket(properties={"company_name": "Acme"})
-    monkeypatch.setattr(hs, "get_ticket", lambda value: ticket)
-
-    assert hs.get_caseITARstatus("AIS-0000") is None
-
-
 @pytest.mark.parametrize(
     "function_name,expected_value,attribute_name,attribute_value",
     [

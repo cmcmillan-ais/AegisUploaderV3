@@ -258,3 +258,11 @@
     transform: none;
   }
 }
+
+/* ITAR declaration prompt (reuses .create-link-modal styles) */
+.itar-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  justify-content: flex-end;
+}

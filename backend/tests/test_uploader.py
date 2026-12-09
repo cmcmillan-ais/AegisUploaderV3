@@ -125,6 +125,7 @@ async def test_resumable_upload_flow(upload_test_setup):
                 "X-File-Name": "hello.txt",
                 "X-File-Hash": file_hash,
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
                 "X-User-Location": "US",
             },
         )
@@ -187,6 +188,7 @@ async def test_upload_start_missing_filename(upload_test_setup):
             headers={
                 "X-File-Hash": blake3_hash(b"hello"),
                 "X-File-Size": "5",
+                "X-ITAR": "false",
             },
         )
 
@@ -205,11 +207,29 @@ async def test_upload_start_missing_hash(upload_test_setup):
             headers={
                 "X-File-Name": "hello.txt",
                 "X-File-Size": "5",
+                "X-ITAR": "false",
             },
         )
 
     assert response.status_code == 400
     assert "hash" in response.json()["detail"].lower()
+
+
+def test_upload_start_missing_itar_declaration(upload_test_setup):
+    app, storage, tmp_path, uploader = upload_test_setup
+
+    with TestClient(app) as client:
+        response = client.post(
+            f"/uploadfile/{TEST_LINK_UUID}/start",
+            headers={
+                "X-File-Name": "hello.txt",
+                "X-File-Hash": blake3_hash(b"hello"),
+                "X-File-Size": "5",
+            },
+        )
+
+    assert response.status_code == 400
+    assert "x-itar" in response.json()["detail"].lower()
 
 
 def test_upload_invalid_uuid(upload_test_setup):
@@ -223,6 +243,7 @@ def test_upload_invalid_uuid(upload_test_setup):
                 "X-File-Name": "hello.txt",
                 "X-File-Hash": blake3_hash(b"hello"),
                 "X-File-Size": "5",
+                "X-ITAR": "false",
             },
         )
 
@@ -242,6 +263,7 @@ def test_chunk_hash_mismatch(upload_test_setup):
                 "X-File-Name": "hello.txt",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
 
@@ -274,6 +296,7 @@ def test_status_after_start(upload_test_setup):
                 "X-File-Name": "hello.txt",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
         print(start.status_code)
@@ -307,6 +330,7 @@ def test_complete_without_upload_fails(upload_test_setup):
                 "X-File-Name": "hello.txt",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
 
@@ -331,6 +355,7 @@ def test_duplicate_chunk_does_not_duplicate_range(upload_test_setup):
                 "X-File-Name": "hello.txt",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
 
@@ -403,6 +428,7 @@ async def test_filename_collision_creates_new_name(upload_test_setup):
                 "X-File-Name": "hello.txt",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
 
@@ -433,6 +459,7 @@ def test_upload_us_region(upload_test_setup):
                 "X-File-Name": "hello.txt",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
 
@@ -463,6 +490,7 @@ def test_complete_rejects_wrong_merkle_hash(upload_test_setup):
                 "X-File-Name": "hello.txt",
                 "X-File-Hash": "incorrecthash",
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
 
@@ -509,6 +537,7 @@ def test_multi_chunk_merkle_completion(upload_test_setup):
                 "X-File-Name": "large.bin",
                 "X-File-Hash": expected_hash,
                 "X-File-Size": str(len(chunk_one) + len(chunk_two)),
+                "X-ITAR": "false",
             },
         )
 
@@ -571,6 +600,7 @@ def test_resume_upload_after_partial_completion(upload_test_setup):
                 "X-File-Name": "resume.bin",
                 "X-File-Hash": expected_hash,
                 "X-File-Size": str(len(chunk_one) + len(chunk_two)),
+                "X-ITAR": "false",
             },
         )
 
@@ -636,6 +666,7 @@ def test_chunks_can_upload_out_of_order(upload_test_setup):
                 "X-File-Name": "out_of_order.bin",
                 "X-File-Hash": expected_hash,
                 "X-File-Size": str(len(chunk_one) + len(chunk_two)),
+                "X-ITAR": "false",
             },
         )
 
@@ -694,6 +725,7 @@ def test_complete_rejects_missing_chunk(upload_test_setup):
                 "X-File-Name": "missing_chunk.bin",
                 "X-File-Hash": expected_hash,
                 "X-File-Size": str(len(chunk_one) + len(chunk_two)),
+                "X-ITAR": "false",
             },
         )
 
@@ -730,6 +762,7 @@ def test_duplicate_offset_with_different_hash_rejected(upload_test_setup):
                 "X-File-Name": "duplicate_offset.bin",
                 "X-File-Hash": blake3_hash(payload_one),
                 "X-File-Size": str(len(payload_one)),
+                "X-ITAR": "false",
             },
         )
 
@@ -772,6 +805,7 @@ def test_upload_after_completion_fails(upload_test_setup):
                 "X-File-Name": "completed.txt",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
 
@@ -813,7 +847,7 @@ def test_upload_itar_region(upload_test_setup, monkeypatch):
     fake_link_record = uploader.LinkRecord(
         uuid=TEST_LINK_UUID,
         case_id="AIS-1234",
-        itar=True,
+        itar=False,
         users_with_access=["testuser"],
         timestamp=datetime.datetime.now(datetime.UTC),
         expiration_date=datetime.datetime.now(datetime.UTC) + AppConstants.LINK_EXPIRATION_TIME,
@@ -835,6 +869,7 @@ def test_upload_itar_region(upload_test_setup, monkeypatch):
                 "X-File-Name": "itar.txt",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "true",
             },
         )
 
@@ -848,6 +883,7 @@ def test_upload_itar_region(upload_test_setup, monkeypatch):
         assert session is not None
         assert session.itar_status is True
         assert session.storage_region.value == "itar"
+        assert fake_link_record.itar is True  # link flagged as holding ITAR data
 
     finally:
         db.close()
@@ -865,6 +901,7 @@ def test_concurrent_filename_collision(upload_test_setup):  # run twice to be sa
                 "X-File-Name": "report.pdf",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
 
@@ -874,6 +911,7 @@ def test_concurrent_filename_collision(upload_test_setup):  # run twice to be sa
                 "X-File-Name": "report.pdf",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
 
@@ -914,6 +952,7 @@ def test_resume_upload_after_interruption(upload_test_setup):
                 "X-File-Name": "resume.bin",
                 "X-File-Hash": full_hash,
                 "X-File-Size": str(len(chunk_one) + len(chunk_two)),
+                "X-ITAR": "false",
             },
         )
 
@@ -991,6 +1030,7 @@ def test_upload_token_cannot_be_used_with_other_link(upload_test_setup):
                 "X-File-Name": "hello.txt",
                 "X-File-Hash": blake3_hash(b"hello"),
                 "X-File-Size": "5",
+                "X-ITAR": "false",
             },
         )
 
@@ -1022,6 +1062,7 @@ def test_filename_path_traversal_is_sanitized(upload_test_setup):
                 "X-File-Name": "../../secret.txt",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
 
@@ -1072,6 +1113,7 @@ def test_complete_endpoint_cannot_be_called_twice(upload_test_setup):
                 "X-File-Name": "hello.txt",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
 
@@ -1112,6 +1154,7 @@ def test_concurrent_duplicate_chunk_uploads_are_safe(upload_test_setup):
                 "X-File-Name": "concurrent.txt",
                 "X-File-Hash": blake3_hash(payload),
                 "X-File-Size": str(len(payload)),
+                "X-ITAR": "false",
             },
         )
 
